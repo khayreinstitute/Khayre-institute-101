@@ -20,12 +20,14 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  CertificateVerifyResult,
   Course,
   Enrollment,
   Language,
   PaymentMethod,
   PdfPurchase,
   PdfResource,
+  SiteSettings,
 } from '../types';
 import { ImageWithFallback } from './ImageWithFallback';
 import { PageBanner } from './PageBanner';
@@ -34,6 +36,7 @@ import { PdfStorePage } from './PdfStorePage';
 interface CoursesPageProps {
   courses: Course[];
   pdfResources: PdfResource[];
+  siteSettings?: SiteSettings;
   lang: Language;
   initialSection?: 'courses' | 'pdf';
   initialSelectedCourse?: Course | null;
@@ -42,7 +45,7 @@ interface CoursesPageProps {
   onPdfPurchased: (purchase: PdfPurchase) => void;
 }
 
-const PAYMENT_METHODS: PaymentMethod[] = [
+const DEFAULT_PAYMENT_METHODS: PaymentMethod[] = [
   'EVC Plus',
   'Zaad',
   'Sahal',
@@ -50,9 +53,17 @@ const PAYMENT_METHODS: PaymentMethod[] = [
   'Mastercard / Visa',
 ];
 
+function getEffectivePrice(course: Course): number {
+  if (course.discountPercent && course.discountPercent > 0) {
+    return Math.round(course.price * (1 - course.discountPercent / 100));
+  }
+  return course.price;
+}
+
 export function CoursesPage({
   courses,
   pdfResources,
+  siteSettings,
   lang,
   initialSection = 'courses',
   initialSelectedCourse,
@@ -60,6 +71,10 @@ export function CoursesPage({
   onEnrolled,
   onPdfPurchased,
 }: CoursesPageProps) {
+  const paymentMethods =
+    siteSettings?.enabledPaymentMethods && siteSettings.enabledPaymentMethods.length > 0
+      ? siteSettings.enabledPaymentMethods
+      : DEFAULT_PAYMENT_METHODS;
   const [sectionTab, setSectionTab] = useState<'courses' | 'pdf'>(initialSection);
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedLevel, setSelectedLevel] = useState<'ALL' | 'Beginner' | 'Advanced'>('ALL');
@@ -84,11 +99,16 @@ export function CoursesPage({
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [lookupBusy, setLookupBusy] = useState(false);
 
+  // Public Certificate Verification
+  const [certVerifyCode, setCertVerifyCode] = useState('');
+  const [certVerifyResult, setCertVerifyResult] = useState<CertificateVerifyResult | null>(null);
+  const [certVerifyBusy, setCertVerifyBusy] = useState(false);
+
   // Checkout form state
   const [studentName, setStudentName] = useState('');
   const [studentEmail, setStudentEmail] = useState('');
   const [studentPhone, setStudentPhone] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('EVC Plus');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(paymentMethods[0]);
   const [paymentAccount, setPaymentAccount] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -137,12 +157,16 @@ export function CoursesPage({
     });
   }, [courses, selectedCategory, selectedLevel, searchQuery]);
 
-  const cartTotal = useMemo(() => cart.reduce((sum, item) => sum + item.price, 0), [cart]);
+  const cartTotal = useMemo(() => cart.reduce((sum, item) => sum + getEffectivePrice(item), 0), [cart]);
 
   const activeEnrollment = useMemo(() => {
     if (!detailCourse) return null;
     return myEnrollments.find((e) => e.courseId === detailCourse.id) || null;
   }, [detailCourse, myEnrollments]);
+
+  const activeEnrollmentPaid = activeEnrollment
+    ? (activeEnrollment.paymentStatus || 'Paid') === 'Paid'
+    : true;
 
   const addToCart = (course: Course) => {
     setCart((prev) => (prev.some((c) => c.id === course.id) ? prev : [...prev, course]));
@@ -271,6 +295,22 @@ export function CoursesPage({
     }
   };
 
+  const handleCertVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = certVerifyCode.trim();
+    if (!q) return;
+    setCertVerifyBusy(true);
+    try {
+      const res = await fetch(`/api/certificates/verify/${encodeURIComponent(q)}`);
+      const data = (await res.json()) as CertificateVerifyResult;
+      setCertVerifyResult(data);
+    } catch {
+      setCertVerifyResult({ valid: false, certificateId: q });
+    } finally {
+      setCertVerifyBusy(false);
+    }
+  };
+
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -295,6 +335,7 @@ export function CoursesPage({
           studentPhone,
           courseIds: cart.map((c) => c.id),
           paymentMethod,
+          paymentAccount,
         }),
       });
       const data = await res.json();
@@ -390,28 +431,77 @@ export function CoursesPage({
         </div>
 
         {sectionTab === 'courses' && (
-          <form onSubmit={handleLearnerLookup} className="flex items-center gap-2 w-full lg:w-auto">
-            <input
-              type="text"
-              value={learnerLookupInput}
-              onChange={(e) => setLearnerLookupInput(e.target.value)}
-              placeholder={
-                lang === 'so'
-                  ? 'Email / Tel si aad u aragto Shahaadada & Progress-ka...'
-                  : 'Email / Phone to view progress & certificates...'
-              }
-              className="flex-1 lg:w-80 px-3.5 py-2 text-xs sm:text-sm bg-white border border-[#E2EAE4] rounded-lg focus:outline-none focus:border-[#1B5E20]"
-            />
-            <button
-              type="submit"
-              disabled={lookupBusy}
-              className="px-4 py-2 text-xs sm:text-sm font-semibold text-[#1B5E20] bg-[#EBF5EC] hover:bg-[#DCEEE0] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              {lookupBusy ? '...' : lang === 'so' ? 'Eeg Horumarka' : 'My Progress'}
-            </button>
-          </form>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
+            <form onSubmit={handleLearnerLookup} className="flex items-center gap-2">
+              <input
+                type="text"
+                value={learnerLookupInput}
+                onChange={(e) => setLearnerLookupInput(e.target.value)}
+                placeholder={
+                  lang === 'so'
+                    ? 'Email / Tel si aad u aragto Progress-ka...'
+                    : 'Email / Phone for progress...'
+                }
+                className="flex-1 sm:w-64 px-3.5 py-2 text-xs sm:text-sm bg-white border border-[#E2EAE4] rounded-lg focus:outline-none focus:border-[#1B5E20]"
+              />
+              <button
+                type="submit"
+                disabled={lookupBusy}
+                className="px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#1B5E20] bg-[#EBF5EC] hover:bg-[#DCEEE0] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {lookupBusy ? '...' : lang === 'so' ? 'Eeg Horumarka' : 'My Progress'}
+              </button>
+            </form>
+
+            <form onSubmit={handleCertVerify} className="flex items-center gap-2">
+              <input
+                type="text"
+                value={certVerifyCode}
+                onChange={(e) => setCertVerifyCode(e.target.value)}
+                placeholder={lang === 'so' ? 'Hubi Shahaado (CERT-...)' : 'Verify Cert ID...'}
+                className="flex-1 sm:w-44 px-3 py-2 text-xs font-mono bg-white border border-[#E2EAE4] rounded-lg focus:outline-none focus:border-[#1B5E20]"
+              />
+              <button
+                type="submit"
+                disabled={certVerifyBusy}
+                className="px-3 py-2 text-xs font-semibold text-[#10264A] bg-white border border-[#E2EAE4] hover:border-[#10264A] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {certVerifyBusy ? '...' : lang === 'so' ? 'Hubi' : 'Verify'}
+              </button>
+            </form>
+          </div>
         )}
       </div>
+
+      {certVerifyResult && sectionTab === 'courses' && (
+        <div
+          className={`rounded-xl px-4 py-3 text-xs border flex flex-wrap items-center justify-between gap-2 ${
+            certVerifyResult.valid
+              ? 'bg-[#EBF5EC] border-[#81C784] text-[#1B5E20]'
+              : 'bg-red-50 border-red-200 text-red-700'
+          }`}
+        >
+          {certVerifyResult.valid ? (
+            <span>
+              <strong>{certVerifyResult.certificateId}</strong> ·{' '}
+              {certVerifyResult.studentName} — {certVerifyResult.courseTitle} ({lang === 'so' ? 'Shahaado Sax ah' : 'Verified Valid'})
+            </span>
+          ) : (
+            <span>
+              {lang === 'so'
+                ? `Shahaadada ${certVerifyResult.certificateId} lama helin ama lama xaqiijin.`
+                : `Certificate ${certVerifyResult.certificateId} could not be verified.`}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => setCertVerifyResult(null)}
+            className="text-xs underline cursor-pointer"
+          >
+            {lang === 'so' ? 'Xir' : 'Dismiss'}
+          </button>
+        </div>
+      )}
 
       {lookupError && sectionTab === 'courses' && (
         <p className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-2.5">
@@ -435,6 +525,7 @@ export function CoursesPage({
                 100,
                 Math.round((enr.completedLessonIds.length / totalLessons) * 100)
               );
+              const isPaid = (enr.paymentStatus || 'Paid') === 'Paid';
               return (
                 <div
                   key={enr.id}
@@ -443,31 +534,43 @@ export function CoursesPage({
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="text-sm font-bold text-[#102016]">{enr.courseTitle}</h3>
-                      <span className="font-mono text-xs font-semibold text-[#1B5E20] tabular-nums">
-                        {pct}%
+                      <span
+                        className={`font-mono text-xs font-semibold tabular-nums ${
+                          isPaid ? 'text-[#1B5E20]' : 'text-amber-700'
+                        }`}
+                      >
+                        {isPaid ? `${pct}%` : enr.paymentStatus || 'Pending'}
                       </span>
                     </div>
                     <div className="h-2 bg-[#E2EAE4] rounded-full overflow-hidden">
                       <div className="h-full bg-[#1B5E20]" style={{ width: `${pct}%` }} />
                     </div>
-                    {enr.certificateId && (
-                      <div className="flex items-center justify-between pt-1 text-xs text-[#1B5E20] font-semibold">
-                        <span className="inline-flex items-center gap-1">
-                          <Award className="w-4 h-4" />
-                          {lang === 'so' ? 'Shahaado:' : 'Certificate:'} {enr.certificateId}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => window.print()}
-                          className="inline-flex items-center gap-1 underline cursor-pointer"
-                        >
-                          <Printer className="w-3.5 h-3.5" />
-                          <span>{lang === 'so' ? 'Daabac' : 'Print'}</span>
-                        </button>
-                      </div>
+                    {!isPaid ? (
+                      <p className="text-xs text-amber-800">
+                        {lang === 'so'
+                          ? 'Casharrada iyo shahaadadu waxay furmayaan marka lacag-bixinta la xaqiijiyo.'
+                          : 'Lessons and certificate unlock once payment is verified.'}
+                      </p>
+                    ) : (
+                      enr.certificateId && (
+                        <div className="flex items-center justify-between pt-1 text-xs text-[#1B5E20] font-semibold">
+                          <span className="inline-flex items-center gap-1">
+                            <Award className="w-4 h-4" />
+                            {lang === 'so' ? 'Shahaado:' : 'Certificate:'} {enr.certificateId}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => window.print()}
+                            className="inline-flex items-center gap-1 underline cursor-pointer"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            <span>{lang === 'so' ? 'Daabac' : 'Print'}</span>
+                          </button>
+                        </div>
+                      )
                     )}
                   </div>
-                  {c && (
+                  {c && isPaid && (
                     <button
                       type="button"
                       onClick={() => {
@@ -490,6 +593,7 @@ export function CoursesPage({
         <PdfStorePage
           resources={pdfResources}
           lang={lang}
+          enabledPaymentMethods={paymentMethods}
           onPurchased={onPdfPurchased}
           embedded
         />
@@ -619,10 +723,15 @@ export function CoursesPage({
                       </div>
 
                       <div className="pt-3 border-t border-[#E2EAE4] flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2.5">
                           <span className="font-display text-xl font-bold text-[#1B5E20] tabular-nums">
-                            ${course.price}
+                            ${getEffectivePrice(course)}
                           </span>
+                          {course.discountPercent && course.discountPercent > 0 ? (
+                            <span className="text-xs line-through text-[#4A5D50] tabular-nums">
+                              ${course.price}
+                            </span>
+                          ) : null}
                           <span className="inline-flex items-center gap-1 text-xs font-medium text-[#102016] tabular-nums">
                             <Star className="w-3.5 h-3.5 fill-[#F4C430] text-[#F4C430]" />
                             {course.rating.toFixed(1)}
@@ -832,9 +941,16 @@ export function CoursesPage({
                             <span className="text-sm text-[#4A5D50]">
                               {lang === 'so' ? 'Qiimaha Koorsada' : 'Course Price'}
                             </span>
-                            <span className="font-display text-3xl font-bold text-[#1B5E20] tabular-nums">
-                              ${detailCourse.price}
-                            </span>
+                            <div className="flex items-baseline gap-2">
+                              {detailCourse.discountPercent && detailCourse.discountPercent > 0 ? (
+                                <span className="text-sm line-through text-[#4A5D50] tabular-nums">
+                                  ${detailCourse.price}
+                                </span>
+                              ) : null}
+                              <span className="font-display text-3xl font-bold text-[#1B5E20] tabular-nums">
+                                ${getEffectivePrice(detailCourse)}
+                              </span>
+                            </div>
                           </div>
 
                           <button
@@ -844,8 +960,8 @@ export function CoursesPage({
                           >
                             <span>
                               {lang === 'so'
-                                ? `Isku Qor Hadda — $${detailCourse.price}`
-                                : `Enroll Now — $${detailCourse.price}`}
+                                ? `Isku Qor Hadda — $${getEffectivePrice(detailCourse)}`
+                                : `Enroll Now — $${getEffectivePrice(detailCourse)}`}
                             </span>
                             <ArrowRight className="w-4 h-4" />
                           </button>
@@ -878,6 +994,13 @@ export function CoursesPage({
 
                   {detailTab === 'lessons' && (
                     <div className="space-y-4">
+                      {activeEnrollment && !activeEnrollmentPaid && (
+                        <div className="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-4 py-3 text-xs font-medium">
+                          {lang === 'so'
+                            ? 'Lacag-bixinta koorsadan wali lama xaqiijin. Calaamadaynta casharradu way xiran tahay ilaa la xaqiijiyo.'
+                            : 'Payment verification is pending for this enrollment. Progress tracking is locked until verified.'}
+                        </div>
+                      )}
                       {detailCourse.lessons.map((lesson, idx) => {
                         const isDone = activeEnrollment?.completedLessonIds.includes(lesson.id);
                         const isOpen = activeLessonId === lesson.id;
@@ -906,7 +1029,7 @@ export function CoursesPage({
                                 <span className="font-mono text-xs text-[#4A5D50] tabular-nums">
                                   {lesson.duration}
                                 </span>
-                                {lesson.videoUrl && (
+                                {lesson.videoUrl && activeEnrollmentPaid && (
                                   <button
                                     type="button"
                                     onClick={() => setActiveLessonId(isOpen ? null : lesson.id)}
@@ -916,7 +1039,7 @@ export function CoursesPage({
                                     <span>{isOpen ? 'Qari' : 'Daawo Video'}</span>
                                   </button>
                                 )}
-                                {lesson.resourceUrl && (
+                                {lesson.resourceUrl && activeEnrollmentPaid && (
                                   <a
                                     href={lesson.resourceUrl}
                                     download={lesson.resourceName || `${lesson.id}.pdf`}
@@ -926,7 +1049,7 @@ export function CoursesPage({
                                     <span>{lesson.pdfTitle || 'PDF'}</span>
                                   </a>
                                 )}
-                                {activeEnrollment && (
+                                {activeEnrollment && activeEnrollmentPaid && (
                                   <button
                                     type="button"
                                     onClick={() => toggleLessonComplete(activeEnrollment, lesson.id)}
@@ -1153,7 +1276,7 @@ export function CoursesPage({
                             </div>
                             <div className="flex items-center gap-3 shrink-0">
                               <span className="font-mono text-sm font-semibold text-[#1B5E20] tabular-nums">
-                                ${item.price}
+                                ${getEffectivePrice(item)}
                               </span>
                               <button
                                 type="button"
@@ -1229,7 +1352,7 @@ export function CoursesPage({
                             {lang === 'so' ? 'Dooro Habka Lacag-bixinta' : 'Payment Method'}
                           </label>
                           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            {PAYMENT_METHODS.map((pm) => (
+                            {paymentMethods.map((pm) => (
                               <button
                                 key={pm}
                                 type="button"

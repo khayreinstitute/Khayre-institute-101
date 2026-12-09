@@ -15,6 +15,31 @@ export type PaymentMethod =
   | 'E-Dahab'
   | 'Mastercard / Visa';
 
+export type PaymentStatus = 'Pending' | 'Paid' | 'Failed' | 'Refunded';
+
+export type AdminRole =
+  | 'Super Admin'
+  | 'Admin'
+  | 'Course Manager'
+  | 'Finance Manager'
+  | 'Consultant Manager'
+  | 'Content Manager'
+  | 'Student Support';
+
+export type AdminPermission =
+  | 'dashboard'
+  | 'students'
+  | 'courses'
+  | 'ebooks'
+  | 'finance'
+  | 'consultations'
+  | 'projects'
+  | 'certificates'
+  | 'cms'
+  | 'messages'
+  | 'reports'
+  | 'settings';
+
 export interface Lesson {
   id: string;
   moduleTitle?: string;
@@ -54,6 +79,8 @@ export interface Course {
   instructor: string;
   duration: string;
   price: number;
+  discountPercent?: number;
+  published?: boolean;
   rating: number;
   studentsCount: number;
   image: string;
@@ -106,6 +133,7 @@ export interface PdfPurchase {
   buyerEmail: string;
   buyerPhone: string;
   paymentMethod: PaymentMethod;
+  paymentStatus?: PaymentStatus;
   amountPaid: number;
   purchasedAt: string;
 }
@@ -135,6 +163,7 @@ export interface Booking {
   clientEmail: string;
   notes: string;
   paymentMethod: PaymentMethod;
+  paymentStatus?: PaymentStatus;
   amount: number;
   status: 'La Xaqiijiyay' | 'La Dhammeeyay' | 'La Baajiyay';
   createdAt: string;
@@ -155,6 +184,7 @@ export interface Enrollment {
   courseId: string;
   courseTitle: string;
   paymentMethod: PaymentMethod;
+  paymentStatus?: PaymentStatus;
   amountPaid: number;
   completedLessonIds: string[];
   enrolledAt: string;
@@ -165,11 +195,32 @@ export interface Enrollment {
   certificateIssuedAt?: string;
 }
 
+export interface PaymentTransaction {
+  id: string;
+  referenceCode: string;
+  type: 'Course' | 'E-Book' | 'Consultation';
+  itemId: string;
+  itemTitle: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  paymentMethod: PaymentMethod;
+  paymentAccount?: string;
+  amount: number;
+  status: PaymentStatus;
+  verifiedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ContactMessage {
   id: string;
   name: string;
   email: string;
   message: string;
+  inquiryType?: 'General' | 'Student' | 'Consultation';
+  status?: 'Unread' | 'Read' | 'Resolved';
+  replyNote?: string;
   createdAt: string;
 }
 
@@ -183,12 +234,77 @@ export interface SiteSettings {
   phone: string;
   email: string;
   workingHours: string;
+  aboutTitleSo?: string;
+  aboutTitleEn?: string;
+  aboutBodySo?: string;
+  aboutBodyEn?: string;
+  missionSo?: string;
+  missionEn?: string;
+  visionSo?: string;
+  visionEn?: string;
+  statsLearnersValue?: string;
+  statsProjectsValue?: string;
+  statsExpertsValue?: string;
+  footerDescriptionSo?: string;
+  footerDescriptionEn?: string;
+  copyrightText?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  enabledPaymentMethods?: PaymentMethod[];
+  navShowProjects?: boolean;
+  navShowAbout?: boolean;
 }
 
 export interface AdminAuthRecord {
   username: string;
   passwordHash: string;
   updatedAt: string;
+}
+
+export interface AdminUserRecord {
+  id: string;
+  name: string;
+  username: string;
+  email: string;
+  role: AdminRole;
+  passwordHash: string;
+  active: boolean;
+  twoFactorEnabled: boolean;
+  twoFactorSecret?: string;
+  createdAt: string;
+  lastLoginAt?: string;
+}
+
+export interface PublicAdminUser {
+  id: string;
+  name: string;
+  username: string;
+  email: string;
+  role: AdminRole;
+  active: boolean;
+  twoFactorEnabled: boolean;
+  createdAt: string;
+  lastLoginAt?: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  actorUsername: string;
+  actorRole: AdminRole;
+  action: string;
+  targetType: string;
+  targetId?: string;
+  details: string;
+  createdAt: string;
+}
+
+export interface CertificateVerifyResult {
+  valid: boolean;
+  certificateId: string;
+  studentName?: string;
+  courseTitle?: string;
+  issuedAt?: string;
+  institution?: string;
 }
 
 export interface PublicStoreData {
@@ -208,7 +324,25 @@ export interface StoreData {
   enrollments: Enrollment[];
   pdfResources: PdfResource[];
   pdfPurchases: PdfPurchase[];
+  transactions?: PaymentTransaction[];
   contactMessages: ContactMessage[];
   siteSettings?: SiteSettings;
   adminAuth?: AdminAuthRecord;
+  adminUsers?: AdminUserRecord[];
+  auditLogs?: AuditLogEntry[];
+}
+
+export interface AdminStorePayload {
+  courses: Course[];
+  projects: Project[];
+  consultants: Consultant[];
+  bookings: Booking[];
+  enrollments: Enrollment[];
+  pdfResources: PdfResource[];
+  pdfPurchases: PdfPurchase[];
+  transactions: PaymentTransaction[];
+  contactMessages: ContactMessage[];
+  siteSettings: SiteSettings;
+  adminUsers: PublicAdminUser[];
+  auditLogs: AuditLogEntry[];
 }

@@ -29,8 +29,12 @@ export function Footer({
             </span>
             <p className="text-sm text-[#4A5D50] max-w-md leading-relaxed">
               {lang === 'so'
-                ? 'Xarun waxbarasho, cilmi-baaris, iyo la-talin beeraha casriga ah oo u heellan horumarinta wax-soo-saarka beeralayda, ardayda, iyo maalgashadayaasha.'
-                : 'Dedicated to empowering farmers, students, and agribusinesses with practical agricultural technology, education, and consulting.'}
+                ? siteSettings.footerDescriptionSo ||
+                  DEFAULT_SITE_SETTINGS.footerDescriptionSo ||
+                  'Xarun waxbarasho, cilmi-baaris, iyo la-talin beeraha casriga ah oo u heellan horumarinta wax-soo-saarka beeralayda, ardayda, iyo maalgashadayaasha.'
+                : siteSettings.footerDescriptionEn ||
+                  DEFAULT_SITE_SETTINGS.footerDescriptionEn ||
+                  'Dedicated to empowering farmers, students, and agribusinesses with practical agricultural technology, education, and consulting.'}
             </p>
             <p className="text-xs text-[#4A5D50]">
               {siteSettings.location} · {siteSettings.phone} · {siteSettings.email}
@@ -108,10 +112,15 @@ export function Footer({
 
         <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#4A5D50]">
           <span>
-            © 2026 Khayre Institute of Agri-Technology.{' '}
+            {siteSettings.copyrightText || '© 2026 Khayre Institute of Agri-Technology.'}{' '}
             {lang === 'so' ? 'Xuquuqda oo dhan way xifdisan tahay.' : 'All rights reserved.'}
           </span>
-          <span>EVC Plus · Zaad · Sahal · E-Dahab · Mastercard / Visa</span>
+          <span>
+            {(siteSettings.enabledPaymentMethods?.length
+              ? siteSettings.enabledPaymentMethods
+              : ['EVC Plus', 'Zaad', 'Sahal', 'E-Dahab', 'Mastercard / Visa']
+            ).join(' · ')}
+          </span>
         </div>
       </div>
     </footer>

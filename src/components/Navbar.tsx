@@ -1,21 +1,25 @@
 import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
-import type { Language, PageRoute } from '../types';
+import type { Language, PageRoute, SiteSettings } from '../types';
 
 interface NavbarProps {
   currentPage: PageRoute;
   onNavigate: (page: PageRoute) => void;
   lang: Language;
+  siteSettings?: SiteSettings;
 }
 
-export function Navbar({ currentPage, onNavigate, lang }: NavbarProps) {
+export function Navbar({ currentPage, onNavigate, lang, siteSettings }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const showProjects = siteSettings?.navShowProjects !== false;
+  const showAbout = siteSettings?.navShowAbout !== false;
 
   const navItems: { id: PageRoute; labelSo: string; labelEn: string }[] = [
     { id: 'home', labelSo: 'Bogga Hore', labelEn: 'Home' },
     { id: 'courses', labelSo: 'Koorsooyinka', labelEn: 'Courses' },
-    { id: 'projects', labelSo: 'Mashaariicda', labelEn: 'Projects' },
-    { id: 'about', labelSo: 'About Us', labelEn: 'About Us' },
+    ...(showProjects ? [{ id: 'projects' as PageRoute, labelSo: 'Mashaariicda', labelEn: 'Projects' }] : []),
+    ...(showAbout ? [{ id: 'about' as PageRoute, labelSo: 'About Us', labelEn: 'About Us' }] : []),
     { id: 'admin', labelSo: 'Admin', labelEn: 'Admin' },
   ];
 
@@ -51,7 +55,7 @@ export function Navbar({ currentPage, onNavigate, lang }: NavbarProps) {
           <span>Khayre Institute</span>
         </button>
 
-        {/* Zone 2: 4 clean single-line nav links */}
+        {/* Zone 2: Clean single-line nav links */}
         <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
           {navItems.map((item) => {
             const active = currentPage === item.id;
@@ -99,9 +103,9 @@ export function Navbar({ currentPage, onNavigate, lang }: NavbarProps) {
           {[
             { id: 'home' as PageRoute, label: lang === 'so' ? 'Bogga Hore' : 'Home' },
             { id: 'courses' as PageRoute, label: lang === 'so' ? 'Koorsooyinka' : 'Courses' },
-            { id: 'projects' as PageRoute, label: lang === 'so' ? 'Mashaariicda' : 'Projects' },
+            ...(showProjects ? [{ id: 'projects' as PageRoute, label: lang === 'so' ? 'Mashaariicda' : 'Projects' }] : []),
             { id: 'booking' as PageRoute, label: lang === 'so' ? 'Ballanso La-taliye' : 'Book Consultation' },
-            { id: 'about' as PageRoute, label: 'About Us' },
+            ...(showAbout ? [{ id: 'about' as PageRoute, label: 'About Us' }] : []),
             { id: 'admin' as PageRoute, label: 'Admin Portal' },
           ].map((item) => (
             <button

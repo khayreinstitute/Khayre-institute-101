@@ -19,11 +19,12 @@ interface BookingPageProps {
   consultants: Consultant[];
   existingBookings: (Booking | PublicBookingSlot)[];
   lang: Language;
+  enabledPaymentMethods?: PaymentMethod[];
   onBookingCreated: (booking: Booking) => void;
 }
 
 const TIME_SLOTS = ['09:00', '11:00', '14:00', '16:00'];
-const PAYMENT_METHODS: PaymentMethod[] = [
+const DEFAULT_PAYMENT_METHODS: PaymentMethod[] = [
   'EVC Plus',
   'Zaad',
   'Sahal',
@@ -35,8 +36,13 @@ export function BookingPage({
   consultants,
   existingBookings,
   lang,
+  enabledPaymentMethods,
   onBookingCreated,
 }: BookingPageProps) {
+  const paymentMethods =
+    enabledPaymentMethods && enabledPaymentMethods.length > 0
+      ? enabledPaymentMethods
+      : DEFAULT_PAYMENT_METHODS;
   const [selectedConsultantId, setSelectedConsultantId] = useState<string>(
     consultants[0]?.id || ''
   );
@@ -51,7 +57,7 @@ export function BookingPage({
   const [clientPhone, setClientPhone] = useState('');
   const [clientEmail, setClientEmail] = useState('');
   const [notes, setNotes] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('EVC Plus');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(paymentMethods[0]);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmedBooking, setConfirmedBooking] = useState<Booking | null>(null);
@@ -375,7 +381,7 @@ export function BookingPage({
                     : 'Consultation Payment Method'}
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {PAYMENT_METHODS.map((pm) => (
+                  {paymentMethods.map((pm) => (
                     <button
                       key={pm}
                       type="button"

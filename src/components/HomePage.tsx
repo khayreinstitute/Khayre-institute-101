@@ -45,19 +45,19 @@ export function HomePage({
     },
     {
       icon: Users,
-      value: '1,000+',
+      value: siteSettings.statsLearnersValue || '1,000+',
       label: lang === 'so' ? 'Arday Qalin-jabisay' : 'Trained Learners',
       context: lang === 'so' ? 'Online iyo Toosba' : 'Online & On-farm cohorts',
     },
     {
       icon: BookOpen,
-      value: '50+',
+      value: siteSettings.statsProjectsValue || '50+',
       label: lang === 'so' ? 'Mashruuc la Fuliyay' : 'Field Projects',
       context: lang === 'so' ? 'Gobollada Soomaaliya' : 'Across Somalia regions',
     },
     {
       icon: CalendarCheck,
-      value: '20+',
+      value: siteSettings.statsExpertsValue || '20+',
       label: lang === 'so' ? 'Khubaro Beeraha ah' : 'Expert Support',
       context: lang === 'so' ? 'La-talin xirfadeysan' : '1-on-1 farm advisory',
     },
@@ -204,10 +204,21 @@ export function HomePage({
                 </div>
               </div>
               <div className="px-5 pb-5 pt-3 border-t border-[#E2EAE4] flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="font-display text-lg font-bold text-[#1B5E20] tabular-nums">
-                    ${course.price}
-                  </span>
+                <div className="flex items-center gap-2.5">
+                  {course.discountPercent && course.discountPercent > 0 ? (
+                    <>
+                      <span className="font-display text-lg font-bold text-[#1B5E20] tabular-nums">
+                        ${Math.round(course.price * (1 - course.discountPercent / 100))}
+                      </span>
+                      <span className="text-xs line-through text-[#4A5D50] tabular-nums">
+                        ${course.price}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="font-display text-lg font-bold text-[#1B5E20] tabular-nums">
+                      ${course.price}
+                    </span>
+                  )}
                   <span className="inline-flex items-center gap-1 text-xs text-[#4A5D50] tabular-nums">
                     <Star className="w-3.5 h-3.5 fill-[#F4C430] text-[#F4C430]" />
                     {course.rating.toFixed(1)}

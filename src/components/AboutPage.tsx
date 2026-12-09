@@ -27,17 +27,23 @@ export function AboutPage({ siteSettings = DEFAULT_SITE_SETTINGS, lang, onNaviga
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           <div className="lg:col-span-6 space-y-5 flex flex-col justify-center">
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#102016]">
-              {lang === 'so' ? 'Kuma Ayaan Nahay?' : 'Who We Are?'}
+              {lang === 'so'
+                ? siteSettings.aboutTitleSo || DEFAULT_SITE_SETTINGS.aboutTitleSo || 'Kuma Ayaan Nahay?'
+                : siteSettings.aboutTitleEn || DEFAULT_SITE_SETTINGS.aboutTitleEn || 'Who We Are?'}
             </h2>
             <p className="text-base text-[#4A5D50] leading-relaxed">
               {lang === 'so'
-                ? 'Khayre Institute of Agri-Technology waxay u heellan tahay sidii beeralayda, dhalinyarada, iyo maalgashadayaasha loogu qalabayn lahaa aqoon beeraha ah oo wax-ku-ool ah iyo xirfadaha tiknoolajiyadda casriga ah.'
-                : 'Khayre Institute of Agriculture & Technology is dedicated to empowering individuals with practical agricultural knowledge and skills. We combine modern education with real farming experience to build a greener and prosperous future.'}
+                ? siteSettings.aboutBodySo ||
+                  DEFAULT_SITE_SETTINGS.aboutBodySo ||
+                  'Khayre Institute of Agri-Technology waxay u heellan tahay sidii beeralayda, dhalinyarada, iyo maalgashadayaasha loogu qalabayn lahaa aqoon beeraha ah oo wax-ku-ool ah iyo xirfadaha tiknoolajiyadda casriga ah.'
+                : siteSettings.aboutBodyEn ||
+                  DEFAULT_SITE_SETTINGS.aboutBodyEn ||
+                  'Khayre Institute of Agriculture & Technology is dedicated to empowering individuals with practical agricultural knowledge and skills. We combine modern education with real farming experience to build a greener and prosperous future.'}
             </p>
             <p className="text-base text-[#4A5D50] leading-relaxed">
               {lang === 'so'
-                ? 'Xaruntayadu waxay ku taallaa Garowe, Puntland, Somalia, halkaas oo aan isku darno waxbarashada casriga ah, cilmi-baarista shaybaarka ciidda, iyo khibradda dhabta ah ee beeraha si loo dhiso mustaqbal cagaaran oo sugnaan cunto leh.'
-                : 'Based in Garowe, Puntland, Somalia, our demonstration farms serve as living laboratories for drip irrigation, greenhouse management, and solar cold storage.'}
+                ? `Xaruntayadu waxay ku taallaa ${siteSettings.location}, halkaas oo aan isku darno waxbarashada casriga ah, cilmi-baarista shaybaarka ciidda, iyo khibradda dhabta ah ee beeraha si loo dhiso mustaqbal cagaaran oo sugnaan cunto leh.`
+                : `Based in ${siteSettings.location}, our demonstration farms serve as living laboratories for drip irrigation, greenhouse management, and solar cold storage.`}
             </p>
           </div>
 
@@ -45,7 +51,7 @@ export function AboutPage({ siteSettings = DEFAULT_SITE_SETTINGS, lang, onNaviga
             <div className="h-full min-h-[260px] rounded-2xl overflow-hidden border border-[#E2EAE4]">
               <ImageWithFallback
                 src={HERO_IMAGE}
-                alt="Khayre Institute Research Farm in Garowe, Puntland, Somalia"
+                alt={`Khayre Institute Research Farm in ${siteSettings.location}`}
                 className="w-full h-full object-cover"
                 aspectClass="aspect-[16/10] lg:aspect-auto"
               />
@@ -64,8 +70,12 @@ export function AboutPage({ siteSettings = DEFAULT_SITE_SETTINGS, lang, onNaviga
             <CheckCircle2 className="w-5 h-5 text-[#1B5E20] mt-0.5 shrink-0" />
             <p className="text-sm sm:text-base text-[#4A5D50] leading-relaxed">
               {lang === 'so'
-                ? 'Inaan wax barno, tababarno, kuna dhiirrigelinno beeralayda, hal-abuurayaasha ganacsiga, iyo maalgashadayaasha adeegsiga beeraha casriga ah.'
-                : 'To educate, train and inspire farmers, entrepreneurs and investors in modern, water-smart agriculture.'}
+                ? siteSettings.missionSo ||
+                  DEFAULT_SITE_SETTINGS.missionSo ||
+                  'Inaan wax barno, tababarno, kuna dhiirrigelinno beeralayda, hal-abuurayaasha ganacsiga, iyo maalgashadayaasha adeegsiga beeraha casriga ah.'
+                : siteSettings.missionEn ||
+                  DEFAULT_SITE_SETTINGS.missionEn ||
+                  'To educate, train and inspire farmers, entrepreneurs and investors in modern, water-smart agriculture.'}
             </p>
           </div>
         </div>
@@ -78,8 +88,12 @@ export function AboutPage({ siteSettings = DEFAULT_SITE_SETTINGS, lang, onNaviga
             <CheckCircle2 className="w-5 h-5 text-[#1B5E20] mt-0.5 shrink-0" />
             <p className="text-sm sm:text-base text-[#4A5D50] leading-relaxed">
               {lang === 'so'
-                ? 'Inaan noqonno xarunta ugu horreysa ee tiknoolajiyadda beeraha ee horseedda Soomaaliya cunto ku filan oo waarta.'
-                : 'A leading agricultural institute for a food-secure and sustainable Somalia.'}
+                ? siteSettings.visionSo ||
+                  DEFAULT_SITE_SETTINGS.visionSo ||
+                  'Inaan noqonno xarunta ugu horreysa ee tiknoolajiyadda beeraha ee horseedda Soomaaliya cunto ku filan oo waarta.'
+                : siteSettings.visionEn ||
+                  DEFAULT_SITE_SETTINGS.visionEn ||
+                  'A leading agricultural institute for a food-secure and sustainable Somalia.'}
             </p>
           </div>
         </div>

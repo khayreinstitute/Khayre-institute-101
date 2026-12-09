@@ -65,6 +65,18 @@ export default function App() {
     loadStore();
   }, [loadStore]);
 
+  useEffect(() => {
+    if (store.siteSettings?.seoTitle) {
+      document.title = store.siteSettings.seoTitle;
+    }
+    if (store.siteSettings?.seoDescription) {
+      const meta = document.querySelector('meta[name="description"]');
+      if (meta) {
+        meta.setAttribute('content', store.siteSettings.seoDescription);
+      }
+    }
+  }, [store.siteSettings?.seoTitle, store.siteSettings?.seoDescription]);
+
   const navigate = (page: PageRoute) => {
     setCurrentPage(page);
     if (typeof window !== 'undefined') {
@@ -75,7 +87,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAF9] text-[#102016]">
-      <Navbar currentPage={currentPage} onNavigate={navigate} lang={lang} />
+      <Navbar
+        currentPage={currentPage}
+        onNavigate={navigate}
+        lang={lang}
+        siteSettings={store.siteSettings}
+      />
 
       <main className="flex-1">
         {loading && currentPage !== 'home' ? (
@@ -106,6 +123,7 @@ export default function App() {
               <CoursesPage
                 courses={store.courses}
                 pdfResources={store.pdfResources}
+                siteSettings={store.siteSettings}
                 lang={lang}
                 initialSelectedCourse={selectedCourse}
                 onClearInitialCourse={() => setSelectedCourse(null)}
@@ -133,6 +151,7 @@ export default function App() {
                 consultants={store.consultants}
                 existingBookings={store.bookedSlots}
                 lang={lang}
+                enabledPaymentMethods={store.siteSettings.enabledPaymentMethods}
                 onBookingCreated={(booking) => {
                   setStore((prev) => ({
                     ...prev,
@@ -168,6 +187,7 @@ export default function App() {
               >
                 <AdminPortal
                   lang={lang}
+                  onChangeLang={setLang}
                   onPublicRefresh={loadStore}
                   onNavigatePublic={navigate}
                 />

@@ -17,11 +17,12 @@ interface PdfStorePageProps {
   resources: PdfResource[];
   purchasedIds?: string[];
   lang: Language;
+  enabledPaymentMethods?: PaymentMethod[];
   onPurchased: (purchase: PdfPurchase) => void;
   embedded?: boolean;
 }
 
-const PAYMENT_METHODS: PaymentMethod[] = [
+const DEFAULT_PAYMENT_METHODS: PaymentMethod[] = [
   'EVC Plus',
   'Zaad',
   'Sahal',
@@ -33,16 +34,21 @@ export function PdfStorePage({
   resources,
   purchasedIds = [],
   lang,
+  enabledPaymentMethods,
   onPurchased,
   embedded = false,
 }: PdfStorePageProps) {
+  const paymentMethods =
+    enabledPaymentMethods && enabledPaymentMethods.length > 0
+      ? enabledPaymentMethods
+      : DEFAULT_PAYMENT_METHODS;
   const [selectedResource, setSelectedResource] = useState<PdfResource | null>(null);
   const [previewVideoItem, setPreviewVideoItem] = useState<PdfResource | null>(null);
   const [localOwnedIds, setLocalOwnedIds] = useState<string[]>([]);
   const [buyerName, setBuyerName] = useState('');
   const [buyerEmail, setBuyerEmail] = useState('');
   const [buyerPhone, setBuyerPhone] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('EVC Plus');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(paymentMethods[0]);
   const [paymentAccount, setPaymentAccount] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -110,6 +116,7 @@ export function PdfStorePage({
           buyerEmail,
           buyerPhone,
           paymentMethod,
+          paymentAccount,
         }),
       });
       const data = await res.json();
@@ -118,7 +125,11 @@ export function PdfStorePage({
       } else {
         const purchase = data as PdfPurchase;
         setCompletedPurchase(purchase);
-        setLocalOwnedIds((prev) => (prev.includes(selectedResource.id) ? prev : [...prev, selectedResource.id]));
+        if ((purchase.paymentStatus || 'Paid') === 'Paid') {
+          setLocalOwnedIds((prev) =>
+            prev.includes(selectedResource.id) ? prev : [...prev, selectedResource.id]
+          );
+        }
         onPurchased(purchase);
       }
     } catch {
@@ -311,29 +322,47 @@ export function PdfStorePage({
 
             {completedPurchase ? (
               <div className="space-y-5">
-                <div className="bg-[#F1F5F2] border border-[#81C784] rounded-xl p-5 space-y-2">
-                  <div className="flex items-center gap-2 text-[#1B5E20] font-semibold text-sm">
+                <div
+                  className={`rounded-xl p-5 space-y-2 border ${
+                    (completedPurchase.paymentStatus || 'Paid') === 'Paid'
+                      ? 'bg-[#F1F5F2] border-[#81C784]'
+                      : 'bg-amber-50 border-amber-300'
+                  }`}
+                >
+                  <div
+                    className={`flex items-center gap-2 font-semibold text-sm ${
+                      (completedPurchase.paymentStatus || 'Paid') === 'Paid'
+                        ? 'text-[#1B5E20]'
+                        : 'text-amber-800'
+                    }`}
+                  >
                     <CheckCircle2 className="w-5 h-5" />
                     <span>
-                      {lang === 'so'
-                        ? 'Lacag-bixintaada waa la xaqiijiyay!'
-                        : 'Payment confirmed! Your PDF is ready.'}
+                      {(completedPurchase.paymentStatus || 'Paid') === 'Paid'
+                        ? lang === 'so'
+                          ? 'Lacag-bixintaada waa la xaqiijiyay!'
+                          : 'Payment confirmed! Your PDF is ready.'
+                        : lang === 'so'
+                        ? 'Lacag-bixintaadu waxay sugaysaa xaqiijinta maamulka.'
+                        : 'Payment pending administrative verification.'}
                     </span>
                   </div>
                   <p className="text-xs text-[#4A5D50]">
                     {completedPurchase.resourceTitle} · {completedPurchase.paymentMethod} ($
-                    {completedPurchase.amountPaid})
+                    {completedPurchase.amountPaid}) · {completedPurchase.paymentStatus || 'Paid'}
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => downloadResourceFile(selectedResource)}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-semibold text-white bg-[#1B5E20] hover:bg-[#2E7D32] rounded-lg cursor-pointer"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>{lang === 'so' ? 'Soo Deji Buugga Hadda' : 'Download PDF Guide Now'}</span>
-                </button>
+                {(completedPurchase.paymentStatus || 'Paid') === 'Paid' && (
+                  <button
+                    type="button"
+                    onClick={() => downloadResourceFile(selectedResource)}
+                    className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-semibold text-white bg-[#1B5E20] hover:bg-[#2E7D32] rounded-lg cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>{lang === 'so' ? 'Soo Deji Buugga Hadda' : 'Download PDF Guide Now'}</span>
+                  </button>
+                )}
               </div>
             ) : (
               <form onSubmit={handleCheckout} className="space-y-4">
@@ -395,7 +424,7 @@ export function PdfStorePage({
                     {lang === 'so' ? 'Habka Lacag-bixinta' : 'Payment Method'}
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {PAYMENT_METHODS.map((pm) => (
+                    {paymentMethods.map((pm) => (
                       <button
                         key={pm}
                         type="button"
