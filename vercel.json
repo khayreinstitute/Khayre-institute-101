@@ -4,9 +4,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/index.ts": {
-      "includeFiles": "data/**",
-      "maxDuration": 30
+    "api/index.js": {
+      "includeFiles": "data/store.json"
     }
   },
   "rewrites": [
@@ -19,7 +18,7 @@
       "destination": "/api/index"
     },
     {
-      "source": "/((?!api/|uploads/).*)",
+      "source": "/(.*)",
       "destination": "/index.html"
     }
   ]
