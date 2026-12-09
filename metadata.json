@@ -1,0 +1,6 @@
+{
+  "name": "Khayre Institute of Agri-Technology",
+  "description": "Websaydh Waxbarasho, La-talin iyo Mashruucyo Beeraha Casriga ah (Agri-Tech Platform).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
