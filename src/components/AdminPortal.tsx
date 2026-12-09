@@ -349,9 +349,25 @@ export function AdminPortal({ lang, onPublicRefresh, onNavigatePublic }: AdminPo
         }),
         body: file,
       });
-      const data = await res.json();
+      const text = await res.text();
+      let data: { error?: string; url?: string } = {};
+      try {
+        data = text ? (JSON.parse(text) as { error?: string; url?: string }) : {};
+      } catch {
+        data = {};
+      }
       if (!res.ok) {
-        flashNotice(data.error || 'Faylka lama soo gelin karin.');
+        if (res.status === 413) {
+          flashNotice(
+            'Faylku wuu ka weyn yahay xadka server-ka (4.5MB Vercel). Isticmaal sawir yar ama geli link dibadda ah.'
+          );
+        } else {
+          flashNotice(data.error || 'Faylka lama soo gelin karin.');
+        }
+        return null;
+      }
+      if (!data.url) {
+        flashNotice('Jawaabta server-ka waa khaldan tahay.');
         return null;
       }
       flashNotice(`Faylka "${file.name}" si guul leh ayaa loo kaydiyay.`);
